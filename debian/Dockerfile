@@ -1,6 +1,6 @@
 FROM i386/debian:bookworm-slim
 ENV DEBIAN_FRONTEND=noninteractive
-RUN rm -f /etc/dpkg/dpkg.cfg.d/docker && apt-get update && apt-get install -y --no-install-recommends \
+RUN rm -f /etc/dpkg/dpkg.cfg.d/docker && apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=3 update && apt-get install -y --no-install-recommends \
   linux-image-686 systemd-sysv sudo iproute2 curl wget netcat-openbsd man-db manpages bind9-dnsutils dnsmasq-base \
   tcpdump nmap procps iputils-ping traceroute less python3 && apt-get install -y --reinstall coreutils grep findutils procps
 RUN useradd -m -s /bin/bash -G systemd-journal learner && passwd -l root && mkdir -p /srv/www /etc/systemd/system/serial-getty@ttyS0.service.d \
