@@ -1,0 +1,41 @@
+name: Debian lab
+on: workflow_dispatch
+permissions: { contents: write, pages: write, id-token: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: { name: github-pages }
+    env: { V86: 3d290f2fcdde31e41a70374fc87fc6ba19bc6849 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build image, sources, test and site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          test -f package.json || cd nuebitz
+          pip install zstandard
+          git clone https://github.com/copy/v86 /tmp/v86 && git -C /tmp/v86 checkout "$V86"
+          docker build --platform linux/386 -t lab debian
+          docker create --platform linux/386 --name lab lab && docker export lab -o /tmp/root.tar
+          OUT=public/lab/debian; mkdir -p $OUT/flat
+          /tmp/v86/tools/fs2json.py --zstd --out $OUT/fs.json /tmp/root.tar
+          /tmp/v86/tools/copy-to-sha256.py --zstd /tmp/root.tar $OUT/flat
+          docker run --rm --platform linux/386 lab dpkg-query -W -f='${Package}\t${Version}\t${source:Package}\t${source:Version}\n' > $OUT/packages.tsv
+          mkdir /tmp/src
+          docker run --rm --platform linux/386 -v /tmp/src:/src -w /src lab bash -c "sed -i 's/^Types: deb\$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources && apt-get update && dpkg-query -W -f='\${source:Package}=\${source:Version}\n' | sort -u | xargs apt-get source --download-only"
+          tar c -C /tmp/src . | split -b 1900M - /tmp/debian-sources.tar.
+          gh release create "lab-sources-$GITHUB_RUN_ID" /tmp/debian-sources.tar.* $OUT/packages.tsv -t "Debian lab sources" -n "Source packages for the Debian lab image. Licence texts are in /usr/share/doc/*/copyright inside the image."
+          echo "{\"version\":\"Debian 12 (bookworm), i386\",\"built\":\"$(date -I)\",\"sources\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/lab-sources-$GITHUB_RUN_ID\"}" > $OUT/manifest.json
+          npm ci
+          npx tsx scripts/test-debian.ts | tee -a "$GITHUB_STEP_SUMMARY"
+          npm run build
+          cp -r dist "$GITHUB_WORKSPACE/_site"
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - uses: actions/deploy-pages@v4

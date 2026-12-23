@@ -1,0 +1,32 @@
+import type { Concept } from './types';
+export const concepts: Concept[] = [
+{ id:'ports-sockets', title:'Ports and sockets', category:'Networking', tags:['port','socket','listen'],
+ summary:'A port is a number that identifies a service on a host; a socket is the endpoint a program uses to communicate.',
+ analogy:'The IP address is a building, the port is a flat number, and a socket is one open intercom line.',
+ analogyLimits:'Many connections can share one port: each TCP connection is told apart by both addresses and both ports.',
+ deepDive:['A server asks the OS for a socket, binds it to an address and port, then listens (TCP).','A client usually gets a temporary (ephemeral) source port.','Binding to 127.0.0.1 accepts only local traffic; 0.0.0.0 means every IPv4 interface.','Common ports: 22 SSH, 53 DNS, 80 HTTP, 443 HTTPS.'],
+ securityRelevance:'Every listening socket is something that can be reached. Defenders close or restrict the ones they do not need.',
+ mistakes:['A port is not a physical socket.','Closing one client connection does not stop the listener.'],
+ relatedConceptIds:['tcp-udp'], relatedCommandIds:['ss'],
+ references:[{title:'IANA port registry',url:'https://www.iana.org/assignments/service-names-port-numbers'}] },
+{ id:'tcp-udp', title:'TCP and UDP', category:'Networking', tags:['transport','handshake','datagram'],
+ summary:'TCP gives a reliable, ordered byte stream; UDP sends independent messages with no delivery guarantee.',
+ analogy:'TCP is a phone call where both sides confirm they hear each other. UDP is dropping postcards in a box.',
+ analogyLimits:'TCP does not preserve message boundaries, and applications can add reliability on top of UDP (QUIC does).',
+ deepDive:['TCP opens with SYN, SYN-ACK, ACK.','TCP numbers bytes, acknowledges them, resends losses and controls its sending rate.','UDP has no handshake and little overhead; DNS and live media often use it.'],
+ securityRelevance:'Half-open TCP floods can exhaust a server. Spoofed UDP sources enable reflection attacks.',
+ mistakes:['UDP is not always faster in practice.','TCP does not encrypt anything.'],
+ relatedConceptIds:['ports-sockets'], relatedCommandIds:['ss'],
+ references:[{title:'RFC 9293: TCP',url:'https://www.rfc-editor.org/rfc/rfc9293'},{title:'RFC 768: UDP',url:'https://www.rfc-editor.org/rfc/rfc768'}] },
+{ id:'permissions', title:'File permissions', category:'Linux', tags:['chmod','owner','group','octal'],
+ summary:'Linux permissions say what the owner, the group and everyone else may do with a file.',
+ analogy:'Three key rings (you, your team, visitors), each with up to three keys: read, write, execute.',
+ analogyLimits:'root can bypass most checks, and ACLs or security modules can add more rules.',
+ deepDive:['read = 4, write = 2, execute = 1; add them for each group.','640 means owner read and write, group read, others nothing.','On a directory, execute means permission to enter it and access entries by name.'],
+ securityRelevance:'World-writable files and readable secrets are common routes to privilege abuse.',
+ mistakes:['Execute on a directory is not about running it.','chmod 777 is not a safe fix for access errors.'],
+ relatedConceptIds:[], relatedCommandIds:['chmod','grep'],
+ references:[{title:'chmod(1)',url:'https://man7.org/linux/man-pages/man1/chmod.1.html'}] },
+];
+import { moreConcepts } from './more-concepts';
+concepts.push(...moreConcepts);
